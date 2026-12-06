@@ -1,0 +1,118 @@
+
+# TIC TAC TOE USING MINIMAX
+
+HUMAN = "X"
+AI = "O"
+EMPTY = " "
+
+board = [EMPTY] * 9
+
+# All possible winning combinations
+WINNING = [
+    (0, 1, 2), (3, 4, 5), (6, 7, 8),
+    (0, 3, 6), (1, 4, 7), (2, 5, 8),
+    (0, 4, 8), (2, 4, 6)
+]
+
+def display():
+    for i in range(0, 9, 3):
+        print(" | ".join(board[i:i+3]))
+        if i < 6:
+            print("---------")
+
+def winner():
+    for a, b, c in WINNING:
+        if board[a] == board[b] == board[c] != EMPTY:
+            return board[a]
+    return None
+
+def minimax(is_max):
+    result = winner()
+
+    if result == AI:
+        return 1
+    if result == HUMAN:
+        return -1
+    if EMPTY not in board:
+        return 0
+
+    if is_max:
+        best = -float('inf')
+
+        for i in range(9):
+            if board[i] == EMPTY:
+                board[i] = AI
+                score = minimax(False)
+                board[i] = EMPTY
+                best = max(best, score)
+
+        return best
+
+    else:
+        best = float('inf')
+
+        for i in range(9):
+            if board[i] == EMPTY:
+                board[i] = HUMAN
+                score = minimax(True)
+                board[i] = EMPTY
+                best = min(best, score)
+
+        return best
+
+def ai_move():
+    best_score = -float('inf')
+    move = -1
+
+    for i in range(9):
+        if board[i] == EMPTY:
+            board[i] = AI
+            score = minimax(False)
+            board[i] = EMPTY
+
+            if score > best_score:
+                best_score = score
+                move = i
+
+    board[move] = AI
+
+def play():
+    print("TIC TAC TOE")
+    print("Positions are numbered 0 to 8")
+
+    while True:
+        display()
+
+        # Human move
+        move = int(input("Enter position (0-8): "))
+
+        if move < 0 or move > 8 or board[move] != EMPTY:
+            print("Invalid move!")
+            continue
+
+        board[move] = HUMAN
+
+        if winner() == HUMAN:
+            display()
+            print("Human wins!")
+            break
+
+        if EMPTY not in board:
+            display()
+            print("Draw!")
+            break
+
+        # AI move
+        ai_move()
+
+        if winner() == AI:
+            display()
+            print("Computer wins!")
+            break
+
+        if EMPTY not in board:
+            display()
+            print("Draw!")
+            break
+
+play()
