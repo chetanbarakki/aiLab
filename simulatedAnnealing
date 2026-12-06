@@ -1,0 +1,42 @@
+import math
+import random
+
+def objective(x):
+    return -(x - 5)**2 + 25
+
+def get_neighbor(x):
+    return x + random.choice([-1, 1])
+
+def simulated_annealing():
+    current = random.randint(0, 20)
+    best = current
+    T = 100
+    alpha = 0.95
+    min_temp = 0.01
+    while T > min_temp:
+        neighbor = get_neighbor(current)
+        delta = (
+            objective(neighbor) -
+            objective(current)
+        )
+        if delta > 0:
+            current = neighbor
+        else:
+            probability = math.exp(delta / T)
+            if random.random() < probability:
+                current = neighbor
+        if objective(current) > objective(best):
+            best = current
+        T = alpha * T
+
+    return best
+
+result = simulated_annealing()
+
+print("Best Solution:", result)
+print("Maximum Value:", objective(result))
+
+result = simulated_annealing()
+
+print("Best Solution:", result)
+print("Maximum Value:", objective(result))
