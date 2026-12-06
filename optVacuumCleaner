@@ -1,0 +1,28 @@
+rooms = {
+    'A': 'Dirty',
+    'B': 'Dirty'
+}
+position = 'A'
+def display():
+    print("Environment:", rooms)
+    print("Agent Position:", position)
+def vacuum_agent():
+    global position
+    while 'Dirty' in rooms.values():
+        print("\nCurrent Position:", position)
+
+        percept = rooms[position]
+        print("Percept:", percept)
+        if percept == 'Dirty':
+            print("Action: SUCK")
+            rooms[position] = 'Clean'
+        elif position == 'A':
+            print("Action: RIGHT")
+            position = 'B'
+        else:
+            print("Action: LEFT")
+            position = 'A'
+        display()
+    print("\nAll rooms are clean!")
+
+vacuum_agent()
