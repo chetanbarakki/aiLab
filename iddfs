@@ -1,0 +1,66 @@
+
+# ITERATIVE DEEPENING SEARCH
+
+# Graph representation
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F', 'G'],
+    'D': [],
+    'E': [],
+    'F': [],
+    'G': []
+}
+
+START = 'A'
+GOAL = 'G'
+
+def dls(node, goal, limit, path):
+
+    if node == goal:
+        return path
+
+    if limit == 0:
+        return None
+
+    for neighbor in graph[node]:
+
+        if neighbor not in path:
+            result = dls(
+                neighbor,
+                goal,
+                limit - 1,
+                path + [neighbor]
+            )
+
+            if result is not None:
+                return result
+
+    return None
+
+def ids(start, goal, max_depth):
+
+    for depth in range(max_depth + 1):
+
+        print("Searching at depth:", depth)
+
+        result = dls(
+            start,
+            goal,
+            depth,
+            [start]
+        )
+
+        if result is not None:
+            return result
+
+    return None
+
+result = ids(START, GOAL, 10)
+
+if result:
+    print("Goal Found!")
+    print("Path:", result)
+    print("Steps:", len(result) - 1)
+else:
+    print("Goal not found!")
