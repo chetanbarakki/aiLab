@@ -1,0 +1,36 @@
+from itertools import product
+# Propositions:
+# P = It is raining
+# Q = Ground is wet
+
+symbols = ['P', 'Q']
+# Knowledge Base
+# P -> Q is equivalent to (NOT P) OR Q
+KB = [
+    lambda m: (not m['P']) or m['Q'],
+    lambda m: m['P']
+]
+query = lambda m: m['Q']
+def check_entailment(symbols, KB, query):
+    counterexample = None
+    model_found = False
+    for values in product([False, True], repeat=len(symbols)):
+        model = dict(zip(symbols, values))
+        kb_true = all(sentence(model) for sentence in KB)
+        if kb_true:
+            model_found = True
+            if not query(model):
+                counterexample = model
+                break
+    if not model_found:
+        print("Knowledge Base is inconsistent!")
+        return False
+
+    if counterexample is None:
+        print("Query is ENTAILED by KB")
+        return True
+    else:
+        print("Query is NOT entailed by KB")
+        print("Counterexample:", counterexample)
+        return False
+check_entailment(symbols, KB, query)
