@@ -1,0 +1,111 @@
+
+# Generic FOL Backward Chaining
+
+facts = {
+    ("Parent", "John", "Mary"),
+    ("Parent", "Mary", "Sam")
+}
+
+# Rule format: (conditions, conclusion)
+rules = [
+    (
+        [("Parent", "x", "y")],
+        ("Ancestor", "x", "y")
+    ),
+    (
+        [
+            ("Parent", "x", "y"),
+            ("Ancestor", "y", "z")
+        ],
+        ("Ancestor", "x", "z")
+    )
+]
+
+
+def is_variable(x):
+    return isinstance(x, str) and x.islower()
+
+
+def apply_substitution(term, subst):
+    return tuple(
+        subst.get(x, x) if is_variable(x) else x
+        for x in term
+    )
+
+
+def unify(pattern, goal, subst):
+    if len(pattern) != len(goal):
+        return None
+
+    subst = subst.copy()
+
+    for p, g in zip(pattern, goal):
+        p = subst.get(p, p) if is_variable(p) else p
+        g = subst.get(g, g) if is_variable(g) else g
+
+        if is_variable(p):
+            subst[p] = g
+
+        elif is_variable(g):
+            subst[g] = p
+
+        elif p != g:
+            return None
+
+    return subst
+
+
+def backward_chaining(goal, facts, rules, subst=None, visited=None):
+    if subst is None:
+        subst = {}
+
+    if visited is None:
+        visited = set()
+
+    goal = apply_substitution(goal, subst)
+
+    # Prevent infinite recursion
+    if goal in visited:
+        return False
+
+    # Check whether goal is already a fact
+    for fact in facts:
+        if unify(goal, fact, {}) is not None:
+            return True
+
+    visited = visited | {goal}
+
+    # Search for a rule that can prove the goal
+    for conditions, conclusion in rules:
+
+        new_subst = unify(conclusion, goal, {})
+
+        if new_subst is None:
+            continue
+
+        # Apply substitutions to rule conditions
+        subgoals = [
+            apply_substitution(condition, new_subst)
+            for condition in conditions
+        ]
+
+        # Prove every condition
+        if all(
+            backward_chaining(
+                subgoal, facts, rules,
+                visited=visited
+            )
+            for subgoal in subgoals
+        ):
+            return True
+
+    return False
+
+
+# Query
+query = ("Ancestor", "John", "Sam")
+
+if backward_chaining(query, facts, rules):
+    print("Query proved:", query)
+else:
+    print("Query cannot be proved:", query)
