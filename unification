@@ -1,0 +1,65 @@
+def is_variable(x):
+    return isinstance(x, str) and x.islower()
+
+def occurs(var, term, subst):
+    term = apply_substitution(term, subst)
+
+    if var == term:
+        return True
+
+    if isinstance(term, tuple):
+        return any(occurs(var, x, subst) for x in term)
+
+    return False
+def apply_substitution(term, subst):
+    while is_variable(term) and term in subst:
+        term = subst[term]
+
+    if isinstance(term, tuple):
+        return tuple(apply_substitution(x, subst) for x in term)
+
+    return term
+
+def unify(x, y, subst=None):
+    if subst is None:
+        subst = {}
+
+    x = apply_substitution(x, subst)
+    y = apply_substitution(y, subst)
+
+    if x == y:
+        return subst
+    
+    if is_variable(x):
+        if occurs(x, y, subst):
+            return None
+        subst[x] = y
+        return subst
+    if is_variable(y):
+        if occurs(y, x, subst):
+            return None
+        subst[y] = x
+        return subst
+    if isinstance(x, tuple) and isinstance(y, tuple):
+        if len(x) != len(y) or x[0] != y[0]:
+            return None
+
+        for a, b in zip(x[1:], y[1:]):
+            subst = unify(a, b, subst)
+
+            if subst is None:
+                return None
+
+        return subst
+
+    return None
+expr1 = ("Knows", "x", ("Mother", "x"))
+expr2 = ("Knows", "JOHN", "y")
+
+result = unify(expr1, expr2)
+
+if result is not None:
+    print("Unification successful")
+    print("MGU:", result)
+else:
+    print("Unification failed")
