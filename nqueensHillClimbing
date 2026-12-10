@@ -1,0 +1,50 @@
+import random
+
+# Objective function: Negative count of attacking pairs (0 is optimal)
+def objective(state):
+    conflicts = 0
+    n = len(state)
+    for i in range(n):
+        for j in range(i + 1, n):
+            # Same row OR same diagonal
+            if state[i] == state[j] or abs(state[i] - state[j]) == abs(i - j):
+                conflicts += 1
+    return -conflicts  # Negative because hill climbing maximizes
+
+# Generate neighbouring states by moving one queen per column
+def get_neighbors(state):
+    neighbors = []
+    n = len(state)
+    for col in range(n):
+        for row in range(n):
+            if state[col] != row:
+                new_state = list(state)
+                new_state[col] = row
+                neighbors.append(new_state)
+    return neighbors
+
+# Hill Climbing (Identical structure to your original)
+def hill_climbing(start):
+    current = start
+    while True:
+        print("Current:", current, "Value:", objective(current))
+        neighbors = get_neighbors(current)
+        
+        # Select best neighbour
+        best = max(neighbors, key=objective)
+        
+        # Stop if no improvement
+        if objective(best) <= objective(current):
+            break
+            
+        current = best
+    return current
+
+# Main
+n = 4
+# Random initial board: one queen per column
+start = [random.randint(0, n - 1) for _ in range(n)]
+
+result = hill_climbing(start)
+print("\nBest Solution:", result)
+print("Maximum Value (0 = Solved):", objective(result))
