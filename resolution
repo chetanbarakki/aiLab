@@ -1,0 +1,53 @@
+def resolve(c1, c2):
+    for literal in c1:
+        opposite = literal[1:] if literal.startswith("~") else "~" + literal
+
+        if opposite in c2:
+            resolvent = (c1 - {literal}) | (c2 - {opposite})
+
+            # Ignore tautological clauses
+            if not any(
+                (x[1:] if x.startswith("~") else "~" + x) in resolvent
+                for x in resolvent
+            ):
+                return frozenset(resolvent)
+
+    return None
+def resolution(kb, query):
+    clauses = set(frozenset(c) for c in kb)
+
+    # Add negation of query
+    clauses.add(frozenset({"~" + query}))
+
+    while True:
+        new_clauses = set()
+        clause_list = list(clauses)
+
+        for i in range(len(clause_list)):
+            for j in range(i + 1, len(clause_list)):
+                result = resolve(clause_list[i], clause_list[j])
+
+                if result is not None:
+                    print("Resolvent:", result)
+
+                    if len(result) == 0:
+                        return True
+
+                    if result not in clauses:
+                        new_clauses.add(result)
+
+        if new_clauses.issubset(clauses):
+            return False
+
+        clauses.update(new_clauses)
+kb = [
+    {"~P", "Q"},
+    {"P"}
+]
+
+query = "Q"
+
+if resolution(kb, query):
+    print("Query is entailed")
+else:
+    print("Query cannot be proved")
