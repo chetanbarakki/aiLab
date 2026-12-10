@@ -1,0 +1,58 @@
+def alpha_beta(node, depth, alpha, beta, maximizing):
+
+    # Leaf node
+    if not isinstance(node, list):
+        return node
+
+    if maximizing:
+        best = float('-inf')
+
+        for child in node:
+            value = alpha_beta(
+                child, depth + 1,
+                alpha, beta, False
+            )
+
+            best = max(best, value)
+            alpha = max(alpha, best)
+
+            # Pruning
+            if alpha >= beta:
+                break
+
+        return best
+
+    else:
+        best = float('inf')
+
+        for child in node:
+            value = alpha_beta(
+                child, depth + 1,
+                alpha, beta, True
+            )
+
+            best = min(best, value)
+            beta = min(beta, best)
+
+            # Pruning
+            if beta <= alpha:
+                break
+
+        return best
+
+
+# Example game tree
+tree = [
+    [3, 5],
+    [2, 9]
+]
+
+result = alpha_beta(
+    tree,
+    0,
+    float('-inf'),
+    float('inf'),
+    True
+)
+
+print("Optimal value:", result)
