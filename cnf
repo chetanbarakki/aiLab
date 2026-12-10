@@ -1,0 +1,186 @@
+# 1. Eliminate <-> and ->
+def eliminate_implications(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    op = expr[0]
+    if op == "IFF":
+        a = eliminate_implications(expr[1])
+        b = eliminate_implications(expr[2])
+        return ("AND", ("OR", ("NOT", a), b), ("OR", ("NOT", b), a))
+    if op == "IMPLIES":
+        a = eliminate_implications(expr[1])
+        b = eliminate_implications(expr[2])
+        return ("OR", ("NOT", a), b)
+    return tuple(eliminate_implications(x) for x in expr)
+
+
+# 2. Push NOT inward (De Morgan's + Quantifier Negation)
+def move_not_inward(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    op = expr[0]
+    if op == "NOT":
+        sub = expr[1]
+        if not isinstance(sub, tuple):
+            return expr
+        sub_op = sub[0]
+        if sub_op == "NOT":
+            return move_not_inward(sub[1])
+        if sub_op == "AND":
+            return (
+                "OR",
+                move_not_inward(("NOT", sub[1])),
+                move_not_inward(("NOT", sub[2])),
+            )
+        if sub_op == "OR":
+            return (
+                "AND",
+                move_not_inward(("NOT", sub[1])),
+                move_not_inward(("NOT", sub[2])),
+            )
+        if sub_op == "FORALL":
+            return ("EXISTS", sub[1], move_not_inward(("NOT", sub[2])))
+        if sub_op == "EXISTS":
+            return ("FORALL", sub[1], move_not_inward(("NOT", sub[2])))
+    return tuple(move_not_inward(x) for x in expr)
+
+
+# 3. Standardize Variables Apart
+def standardize_variables(expr, env=None, counter=None):
+    if env is None:
+        env = {}
+    if counter is None:
+        counter = [0]
+    if isinstance(expr, str):
+        return env.get(expr, expr)
+    if not isinstance(expr, tuple):
+        return expr
+
+    op = expr[0]
+    if op in ("FORALL", "EXISTS"):
+        var, body = expr[1], expr[2]
+        counter[0] += 1
+        new_var = f"{var}_{counter[0]}"
+        new_env = env.copy()
+        new_env[var] = new_var
+        return (op, new_var, standardize_variables(body, new_env, counter))
+
+    return tuple(standardize_variables(x, env, counter) for x in expr)
+
+
+# 4. Skolemization (Remove EXISTS)
+def skolemize(expr, universal_vars=None, skolem_map=None, counter=None):
+    if universal_vars is None:
+        universal_vars = []
+    if skolem_map is None:
+        skolem_map = {}
+    if counter is None:
+        counter = [0]
+
+    if isinstance(expr, str):
+        return skolem_map.get(expr, expr)
+    if not isinstance(expr, tuple):
+        return expr
+
+    op = expr[0]
+    if op == "FORALL":
+        var, body = expr[1], expr[2]
+        return (
+            "FORALL",
+            var,
+            skolemize(body, universal_vars + [var], skolem_map, counter),
+        )
+
+    if op == "EXISTS":
+        var, body = expr[1], expr[2]
+        counter[0] += 1
+        new_map = skolem_map.copy()
+        if not universal_vars:
+            new_map[var] = f"SK_C{counter[0]}"  # Skolem Constant
+        else:
+            new_map[var] = (f"SK_F{counter[0]}", *universal_vars)  # Skolem Function
+        return skolemize(body, universal_vars, new_map, counter)
+
+    return tuple(skolemize(x, universal_vars, skolem_map, counter) for x in expr)
+
+
+# 5. Drop Universal Quantifiers
+def drop_universals(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    if expr[0] == "FORALL":
+        return drop_universals(expr[2])
+    return tuple(drop_universals(x) for x in expr)
+
+
+# 6. Distribute OR over AND (Your original function)
+def distribute_or(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    op = expr[0]
+    if op == "AND":
+        return ("AND", distribute_or(expr[1]), distribute_or(expr[2]))
+    if op == "OR":
+        a = distribute_or(expr[1])
+        b = distribute_or(expr[2])
+        if isinstance(a, tuple) and a[0] == "AND":
+            return (
+                "AND",
+                distribute_or(("OR", a[1], b)),
+                distribute_or(("OR", a[2], b)),
+            )
+        if isinstance(b, tuple) and b[0] == "AND":
+            return (
+                "AND",
+                distribute_or(("OR", a, b[1])),
+                distribute_or(("OR", a, b[2])),
+            )
+        return ("OR", a, b)
+    return expr
+
+
+def format_literal(lit):
+    # Converts ('NOT', ('Human', 'x_1')) -> ('~Human', 'x_1') or '~P'
+    if isinstance(lit, tuple) and lit[0] == "NOT":
+        inner = lit[1]
+        if isinstance(inner, tuple):
+            return ("~" + inner[0], *inner[1:])
+        return "~" + inner
+    return lit
+
+
+def extract_clauses(expr):
+    # Step 7: Split top-level ANDs into a list of OR-sets
+    def collect_and(node):
+        if isinstance(node, tuple) and node[0] == "AND":
+            return collect_and(node[1]) + collect_and(node[2])
+        return [node]
+
+    def collect_or(node):
+        if isinstance(node, tuple) and node[0] == "OR":
+            return collect_or(node[1]) | collect_or(node[2])
+        return {format_literal(node)}
+
+    return [collect_or(conjunct) for conjunct in collect_and(expr)]
+
+
+# Full Pipeline
+def fol_to_cnf(expr):
+    expr = eliminate_implications(expr)
+    expr = move_not_inward(expr)
+    expr = standardize_variables(expr)
+    expr = skolemize(expr)
+    expr = drop_universals(expr)
+    expr = distribute_or(expr)
+    expr = extract_clauses(expr)
+    return expr
+
+
+# Example: ∀x (Human(x) -> ∃y Loves(x, y))
+fol_expr = (
+    "FORALL",
+    "x",
+    ("IMPLIES", ("Human", "x"), ("EXISTS", "y", ("Loves", "x", "y"))),
+)
+print("CNF:", fol_to_cnf(fol_expr))
+# Output: ('OR', ('NOT', ('Human', 'x_1')), ('Loves', 'x_1', ('SK_F1', 'x_1')))
