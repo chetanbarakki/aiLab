@@ -1,0 +1,1755 @@
+----8 puzzles
+import heapq
+
+# Initial and goal states
+START = (2, 8, 3,
+         1, 6, 4,
+         7, 0, 5)
+
+GOAL = (1, 2, 3,
+        8, 0, 4,
+        7, 6, 5)
+
+
+# Manhattan distance heuristic
+def heuristic(state):
+    distance = 0
+
+    for i, tile in enumerate(state):
+        if tile == 0:
+            continue
+
+        goal_pos = GOAL.index(tile)
+
+        x1, y1 = divmod(i, 3)
+        x2, y2 = divmod(goal_pos, 3)
+
+        distance += abs(x1 - x2) + abs(y1 - y2)
+
+    return distance
+
+
+# Generate neighbouring states
+def get_neighbors(state):
+    neighbors = []
+    blank = state.index(0)
+
+    row, col = divmod(blank, 3)
+
+    moves = [
+        (-1, 0),  # Up
+        (1, 0),   # Down
+        (0, -1),  # Left
+        (0, 1)    # Right
+    ]
+
+    for dr, dc in moves:
+        nr, nc = row + dr, col + dc
+
+        if 0 <= nr < 3 and 0 <= nc < 3:
+            new_pos = nr * 3 + nc
+
+            new_state = list(state)
+            new_state[blank], new_state[new_pos] = (
+                new_state[new_pos], new_state[blank]
+            )
+
+            neighbors.append(tuple(new_state))
+
+    return neighbors
+
+
+# Check whether puzzle is solvable
+def is_solvable(state,goal):
+    arr = [x for x in state if x != 0]
+
+    inversions = 0
+
+    for i in range(len(arr)):
+        for j in range(i + 1, len(arr)):
+            if arr[i] > arr[j]:
+                inversions += 1
+    arr = [x for x in goal if x != 0]
+
+    inversions1 = 0
+
+    for i in range(len(arr)):
+        for j in range(i + 1, len(arr)):
+            if arr[i] > arr[j]:
+                inversions1 += 1
+    return inversions % 2 == inversions1 % 2
+
+
+# A* Search
+def astar(start, goal):
+    if not is_solvable(start,goal):
+        return None
+
+    pq = []
+    heapq.heappush(pq, (heuristic(start), 0, start))
+
+    parent = {start: None}
+    best_g = {start: 0}
+
+    while pq:
+        f, g, current = heapq.heappop(pq)
+
+        # Ignore outdated queue entries
+        if g != best_g[current]:
+            continue
+
+        if current == goal:
+            path = []
+
+            while current is not None:
+                path.append(current)
+                current = parent[current]
+
+            return path[::-1]
+
+        for neighbor in get_neighbors(current):
+            new_g = g + 1
+
+            if new_g < best_g.get(neighbor, float('inf')):
+                best_g[neighbor] = new_g
+                parent[neighbor] = current
+
+                h = heuristic(neighbor)
+                heapq.heappush(
+                    pq, (new_g + h, new_g, neighbor)
+                )
+
+    return None
+
+
+# Display board
+def display(state):
+    for i in range(0, 9, 3):
+        print(state[i:i+3])
+    print()
+
+
+# Main
+solution = astar(START, GOAL)
+
+if solution:
+    print("Solution found!")
+    print("Number of moves:", len(solution) - 1)
+
+    for step, state in enumerate(solution):
+        print("Step:", step)
+        display(state)
+else:
+    print("No solution exists!")
+    
+----IDS
+
+# ITERATIVE DEEPENING SEARCH
+
+# Graph representation
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F', 'G'],
+    'D': ['H'],
+    'E': ['I'],
+    'F': [],
+    'G': ['J'],
+    'H':[],
+    'I':[],
+     'J':[]
+}
+
+START = 'A'
+GOAL = 'G'
+
+
+# Depth Limited Search
+def dls(node, goal, limit, path):
+
+    if node == goal:
+        return path
+
+    if limit == 0:
+        return None
+
+    for neighbor in graph[node]:
+
+        if neighbor not in path:
+            result = dls(
+                neighbor,
+                goal,
+                limit - 1,
+                path + [neighbor]
+            )
+
+            if result is not None:
+                return result
+
+    return None
+
+
+# Iterative Deepening Search
+def ids(start, goal, max_depth):
+
+    for depth in range(max_depth + 1):
+
+        print("Searching at depth:", depth)
+
+        result = dls(
+            start,
+            goal,
+            depth,
+            [start]
+        )
+
+        if result is not None:
+            return result
+
+    return None
+
+
+# Main
+result = ids(START, GOAL, 10)
+
+if result:
+    print("Goal Found!")
+    print("Path:", result)
+    print("Steps:", len(result) - 1)
+else:
+    print("Goal not found!")
+
+----TictacToe
+
+# TIC TAC TOE USING MINIMAX
+
+HUMAN = "X"
+AI = "O"
+EMPTY = " "
+
+board = [EMPTY] * 9
+
+# All possible winning combinations
+WINNING = [
+    (0, 1, 2), (3, 4, 5), (6, 7, 8),
+    (0, 3, 6), (1, 4, 7), (2, 5, 8),
+    (0, 4, 8), (2, 4, 6)
+]
+
+def display():
+    for i in range(0, 9, 3):
+        print(" | ".join(board[i:i+3]))
+        if i < 6:
+            print("---------")
+
+def winner():
+    for a, b, c in WINNING:
+        if board[a] == board[b] == board[c] != EMPTY:
+            return board[a]
+    return None
+
+def minimax(is_max):
+    result = winner()
+
+    if result == AI:
+        return 1
+    if result == HUMAN:
+        return -1
+    if EMPTY not in board:
+        return 0
+
+    if is_max:
+        best = -float('inf')
+
+        for i in range(9):
+            if board[i] == EMPTY:
+                board[i] = AI
+                score = minimax(False)
+                board[i] = EMPTY
+                best = max(best, score)
+
+        return best
+
+    else:
+        best = float('inf')
+
+        for i in range(9):
+            if board[i] == EMPTY:
+                board[i] = HUMAN
+                score = minimax(True)
+                board[i] = EMPTY
+                best = min(best, score)
+
+        return best
+
+def ai_move():
+    best_score = -float('inf')
+    move = -1
+
+    for i in range(9):
+        if board[i] == EMPTY:
+            board[i] = AI
+            score = minimax(False)
+            board[i] = EMPTY
+
+            if score > best_score:
+                best_score = score
+                move = i
+
+    board[move] = AI
+
+def play():
+    print("TIC TAC TOE")
+    print("Positions are numbered 0 to 8")
+
+    while True:
+        display()
+
+        # Human move
+        move = int(input("Enter position (0-8): "))
+
+        if move < 0 or move > 8 or board[move] != EMPTY:
+            print("Invalid move!")
+            continue
+
+        board[move] = HUMAN
+
+        if winner() == HUMAN:
+            display()
+            print("Human wins!")
+            break
+
+        if EMPTY not in board:
+            display()
+            print("Draw!")
+            break
+
+        # AI move
+        ai_move()
+
+        if winner() == AI:
+            display()
+            print("Computer wins!")
+            break
+
+        if EMPTY not in board:
+            display()
+            print("Draw!")
+            break
+
+play()
+----ASTAR
+
+import heapq
+
+# Weighted graph
+graph = {
+    'A': [('B', 1), ('C', 2),('H', 7)],
+    'B': [('D', 4), ('E', 6)],
+    'C': [('F', 3),('G', 2)],
+    'D': [('E', 7)],
+    'E': [('G', 2)],
+    'F': [('H', 1)],
+    'G': [('H', 2)],
+    'H': [],
+}
+
+# Heuristic values (estimated distance to goal)
+h = {
+    'A': 5,
+    'B': 3,
+    'C': 4,
+    'D': 2,
+    'E': 6,
+    'F': 3,
+    'G': 1,
+    'H':0,
+}
+
+
+def astar(start, goal):
+
+    pq = [(h[start], 0, start)]
+
+    parent = {start: None}
+    g_cost = {start: 0}
+
+    while pq:
+
+        f, g, current = heapq.heappop(pq)
+
+        if g != g_cost[current]:
+            continue
+
+        if current == goal:
+
+            path = []
+
+            while current is not None:
+                path.append(current)
+                current = parent[current]
+
+            return path[::-1], g
+
+        for neighbor, cost in graph[current]:
+
+            new_g = g + cost
+
+            if new_g < g_cost.get(neighbor, float('inf')):
+
+                g_cost[neighbor] = new_g
+                parent[neighbor] = current
+
+                new_f = new_g + h[neighbor]
+
+                heapq.heappush(
+                    pq, (new_f, new_g, neighbor)
+                )
+
+    return None, float('inf')
+
+
+# Main
+path, cost = astar('A', 'H')
+
+if path:
+    print("Optimal Path:", path)
+    print("Total Cost:", cost)
+else:
+    print("Path not found!")
+
+----Vacuum
+
+# VACUUM CLEANER AGENT
+
+# Environment
+rooms = {
+    'A': 'Dirty',
+    'B': 'Dirty'
+}
+
+# Initial agent position
+position = 'A'
+
+
+# Display environment
+def display():
+    print("Environment:", rooms)
+    print("Agent Position:", position)
+
+
+# Vacuum cleaner agent
+def vacuum_agent():
+
+    global position
+
+    while 'Dirty' in rooms.values():
+
+        print("\nCurrent Position:", position)
+
+        # Perceive current room
+        percept = rooms[position]
+
+        print("Percept:", percept)
+
+        # Decide action
+        if percept == 'Dirty':
+
+            print("Action: SUCK")
+            rooms[position] = 'Clean'
+
+        elif position == 'A':
+
+            print("Action: RIGHT")
+            position = 'B'
+
+        else:
+
+            print("Action: LEFT")
+            position = 'A'
+
+        display()
+
+    print("\nAll rooms are clean!")
+
+
+# Main
+vacuum_agent()
+
+----Hill climbing
+import random
+
+# Objective function: Negative count of attacking pairs (0 is optimal)
+def objective(state):
+    conflicts = 0
+    n = len(state)
+    for i in range(n):
+        for j in range(i + 1, n):
+            # Same row OR same diagonal
+            if state[i] == state[j] or abs(state[i] - state[j]) == abs(i - j):
+                conflicts += 1
+    return -conflicts  # Negative because hill climbing maximizes
+
+# Generate neighbouring states by moving one queen per column
+def get_neighbors(state):
+    neighbors = []
+    n = len(state)
+    for col in range(n):
+        for row in range(n):
+            if state[col] != row:
+                new_state = list(state)
+                new_state[col] = row
+                neighbors.append(new_state)
+    return neighbors
+
+# Hill Climbing (Identical structure to your original)
+def hill_climbing(start):
+    current = start
+    while True:
+        # print("Current:", current, "Value:", objective(current))
+        neighbors = get_neighbors(current)
+        
+        # Select best neighbour
+        best = max(neighbors, key=objective)
+        
+        # Stop if no improvement
+        if objective(best) <= objective(current):
+            break
+            
+        current = best
+    return current
+
+# Main
+n = 8
+# Random initial board: one queen per column
+
+# print("\nBest Solution:", result)
+for _ in range(100):
+
+    start = [random.randint(0, n - 1) for _ in range(n)]
+    result = hill_climbing(start)
+    if(objective(result) == 0):
+        print("Maximum Value ", result)
+        break
+----Simulated Annealing
+
+import math
+import random
+
+# Objective function
+def objective(x):
+    return -(x - 5)**2 + 25
+
+
+# Generate random neighbour
+def get_neighbor(x):
+    return x + random.choice([-1, 1])
+
+
+# Simulated Annealing
+def simulated_annealing():
+
+    current = random.randint(0, 20)
+    best = current
+
+    T = 100
+    alpha = 0.95
+    min_temp = 0.01
+
+    while T > min_temp:
+
+        neighbor = get_neighbor(current)
+
+        delta = (
+            objective(neighbor) -
+            objective(current)
+        )
+
+        # Accept better solution
+        if delta > 0:
+            current = neighbor
+
+        # Sometimes accept worse solution
+        else:
+            probability = math.exp(delta / T)
+
+            if random.random() < probability:
+                current = neighbor
+
+        # Update best solution
+        if objective(current) > objective(best):
+            best = current
+
+        # Reduce temperature
+        T = alpha * T
+
+    return best
+
+
+# Main
+result = simulated_annealing()
+
+print("Best Solution:", result)
+print("Maximum Value:", objective(result))
+
+----Kb entailment
+
+from itertools import product
+
+# Propositions:
+# P = It is raining
+# Q = Road is wet
+# R = accident may occur
+
+symbols = ['P', 'Q','R']
+
+# Knowledge Base
+# P -> Q is equivalent to (NOT P) OR Q
+KB = [
+    lambda m: (not m['P']) or m['Q'],
+    lambda m: (not m['Q']) or m['R'],
+    lambda m: m['P']
+]
+
+# Query
+query = lambda m: m['R']
+
+
+def check_entailment(symbols, KB, query):
+
+    counterexample = None
+    model_found = False
+
+    # Generate all truth assignments
+    for values in product([False, True],
+                          repeat=len(symbols)):
+
+        model = dict(zip(symbols, values))
+
+        # Evaluate Knowledge Base
+        kb_true = all(sentence(model) for sentence in KB)
+
+        if kb_true:
+            model_found = True
+
+            # Check whether query is false
+            if not query(model):
+                counterexample = model
+                break
+
+    if not model_found:
+        print("Knowledge Base is inconsistent!")
+        return False
+
+    if counterexample is None:
+        print("Query is ENTAILED by KB")
+        return True
+
+    else:
+        print("Query is NOT entailed by KB")
+        print("Counterexample:", counterexample)
+        return False
+
+
+# Main
+check_entailment(symbols, KB, query)
+
+----unification
+
+# Unification in First Order Logic
+
+def is_variable(x):
+    return isinstance(x, str) and x.islower()
+
+
+def apply_substitution(term, subst):
+    while is_variable(term) and term in subst:
+        term = subst[term]
+
+    if isinstance(term, tuple):
+        return tuple(apply_substitution(x, subst) for x in term)
+
+    return term
+
+
+def occurs(var, term, subst):
+    term = apply_substitution(term, subst)
+
+    if var == term:
+        return True
+
+    if isinstance(term, tuple):
+        return any(occurs(var, x, subst) for x in term)
+
+    return False
+
+
+def unify(x, y, subst=None):
+    if subst is None:
+        subst = {}
+
+    x = apply_substitution(x, subst)
+    y = apply_substitution(y, subst)
+
+    if x == y:
+        return subst
+
+    if is_variable(x):
+        if occurs(x, y, subst):
+            return None
+        subst[x] = y
+        return subst
+
+    if is_variable(y):
+        if occurs(y, x, subst):
+            return None
+        subst[y] = x
+        return subst
+
+    if isinstance(x, tuple) and isinstance(y, tuple):
+        if len(x) != len(y) or x[0] != y[0]:
+            return None
+
+        for a, b in zip(x[1:], y[1:]):
+            subst = unify(a, b, subst)
+
+            if subst is None:
+                return None
+
+        return subst
+
+    return None
+
+
+# Example:
+# Knows(x, Mother(x))
+# Knows(John, y)
+
+expr1 = ("Knows", "x", "Knows", "y")
+expr2 = ("Knows", "Ram", "Knows", "Sita")
+
+result = unify(expr1, expr2)
+
+if result is not None:
+    print("Unification successful")
+    print("MGU:", result)
+else:
+    print("Unification failed")
+
+----CNF
+# 1. Eliminate <-> (IFF) and -> (IMPLIES)
+def eliminate_implications(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    op = expr[0]
+    if op == "IFF":
+        a = eliminate_implications(expr[1])
+        b = eliminate_implications(expr[2])
+        return ("AND", ("OR", ("NOT", a), b), ("OR", ("NOT", b), a))
+    if op == "IMPLIES":
+        a = eliminate_implications(expr[1])
+        b = eliminate_implications(expr[2])
+        return ("OR", ("NOT", a), b)
+    return tuple(eliminate_implications(x) for x in expr)
+
+
+# 2. Push NOT inward (De Morgan's + Quantifier Negation)
+def move_not_inward(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    op = expr[0]
+    if op == "NOT":
+        sub = expr[1]
+        if not isinstance(sub, tuple):
+            return expr
+        sub_op = sub[0]
+        if sub_op == "NOT":
+            return move_not_inward(sub[1])
+        if sub_op == "AND":
+            return (
+                "OR",
+                move_not_inward(("NOT", sub[1])),
+                move_not_inward(("NOT", sub[2])),
+            )
+        if sub_op == "OR":
+            return (
+                "AND",
+                move_not_inward(("NOT", sub[1])),
+                move_not_inward(("NOT", sub[2])),
+            )
+        if sub_op == "FORALL":
+            return ("EXISTS", sub[1], move_not_inward(("NOT", sub[2])))
+        if sub_op == "EXISTS":
+            return ("FORALL", sub[1], move_not_inward(("NOT", sub[2])))
+    return tuple(move_not_inward(x) for x in expr)
+
+
+# 3. Standardize Variables Apart
+def standardize_variables(expr, env=None, counter=None):
+    if env is None:
+        env = {}
+    if counter is None:
+        counter = [0]
+    if isinstance(expr, str):
+        return env.get(expr, expr)
+    if not isinstance(expr, tuple):
+        return expr
+
+    op = expr[0]
+    if op in ("FORALL", "EXISTS"):
+        var, body = expr[1], expr[2]
+        counter[0] += 1
+        new_var = f"{var}_{counter[0]}"
+        new_env = env.copy()
+        new_env[var] = new_var
+        return (op, new_var, standardize_variables(body, new_env, counter))
+
+    return tuple(standardize_variables(x, env, counter) for x in expr)
+
+
+# 4. Skolemization (Remove EXISTS)
+def skolemize(expr, universal_vars=None, skolem_map=None, counter=None):
+    if universal_vars is None:
+        universal_vars = []
+    if skolem_map is None:
+        skolem_map = {}
+    if counter is None:
+        counter = [0]
+
+    if isinstance(expr, str):
+        return skolem_map.get(expr, expr)
+    if not isinstance(expr, tuple):
+        return expr
+
+    op = expr[0]
+    if op == "FORALL":
+        var, body = expr[1], expr[2]
+        return (
+            "FORALL",
+            var,
+            skolemize(body, universal_vars + [var], skolem_map, counter),
+        )
+
+    if op == "EXISTS":
+        var, body = expr[1], expr[2]
+        counter[0] += 1
+        new_map = skolem_map.copy()
+        if not universal_vars:
+            new_map[var] = f"SK_C{counter[0]}"  # Skolem Constant
+        else:
+            new_map[var] = (f"SK_F{counter[0]}", *universal_vars)  # Skolem Function
+        return skolemize(body, universal_vars, new_map, counter)
+
+    return tuple(skolemize(x, universal_vars, skolem_map, counter) for x in expr)
+
+
+# 5. Drop Universal Quantifiers
+def drop_universals(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    if expr[0] == "FORALL":
+        return drop_universals(expr[2])
+    return tuple(drop_universals(x) for x in expr)
+
+
+# 6. Distribute OR over AND
+def distribute_or(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    op = expr[0]
+    if op == "AND":
+        return ("AND", distribute_or(expr[1]), distribute_or(expr[2]))
+    if op == "OR":
+        a = distribute_or(expr[1])
+        b = distribute_or(expr[2])
+        if isinstance(a, tuple) and a[0] == "AND":
+            return (
+                "AND",
+                distribute_or(("OR", a[1], b)),
+                distribute_or(("OR", a[2], b)),
+            )
+        if isinstance(b, tuple) and b[0] == "AND":
+            return (
+                "AND",
+                distribute_or(("OR", a, b[1])),
+                distribute_or(("OR", a, b[2])),
+            )
+        return ("OR", a, b)
+    return expr
+
+
+def format_literal(lit):
+    if isinstance(lit, tuple) and lit[0] == "NOT":
+        inner = lit[1]
+        if isinstance(inner, tuple):
+            return ("~" + inner[0], *inner[1:])
+        return "~" + inner
+    return lit
+
+
+def extract_clauses(expr):
+    def collect_and(node):
+        if isinstance(node, tuple) and node[0] == "AND":
+            return collect_and(node[1]) + collect_and(node[2])
+        return [node]
+
+    def collect_or(node):
+        if isinstance(node, tuple) and node[0] == "OR":
+            return collect_or(node[1]) | collect_or(node[2])
+        return {format_literal(node)}
+
+    return [collect_or(conjunct) for conjunct in collect_and(expr)]
+
+
+# Single sentence pipeline (accepts shared counters)
+def fol_to_cnf(expr, var_counter=None, skolem_counter=None):
+    if var_counter is None:
+        var_counter = [0]
+    if skolem_counter is None:
+        skolem_counter = [0]
+
+    expr = eliminate_implications(expr)
+    expr = move_not_inward(expr)
+    expr = standardize_variables(expr, env={}, counter=var_counter)
+    expr = skolemize(expr, universal_vars=[], skolem_map={}, counter=skolem_counter)
+    expr = drop_universals(expr)
+    expr = distribute_or(expr)
+    return extract_clauses(expr)
+
+
+# Multi-sentence Knowledge Base pipeline (handles N statements)
+def kb_to_cnf(sentences):
+    var_counter = [0]
+    skolem_counter = [0]
+    all_clauses = []
+    for sentence in sentences:
+        all_clauses.extend(fol_to_cnf(sentence, var_counter, skolem_counter))
+    return all_clauses
+
+
+# --- EXAMPLE INPUTS ---
+
+# Statement 1: Every employee assigned to a project has a manager who supervises them
+s1 = (
+    "FORALL", "e",
+    ("FORALL", "p",
+        ("IMPLIES",
+            ("AND", ("AND", ("Employee", "e"), ("Project", "p")), ("Assigned", "e", "p")),
+            ("EXISTS", "m", ("AND", ("Manager", "m"), ("Supervises", "m", "e")))
+        )
+    )
+)
+
+# Statement 2: For every project assigned to an employee, the manager allocates >= 1 resource
+s2 = (
+    "FORALL", "e",
+    ("FORALL", "p",
+        ("FORALL", "m",
+            ("IMPLIES",
+                ("AND",
+                    ("AND", ("Employee", "e"), ("Project", "p")),
+                    ("AND", ("Assigned", "e", "p"), ("AND", ("Manager", "m"), ("Supervises", "m", "e")))
+                ),
+                ("EXISTS", "r", ("AND", ("Resource", "r"), ("Allocates", "m", "r", "p")))
+            )
+        )
+    )
+)
+
+# Optional Statement 3 demonstrating IFF (<->):
+# Someone is a Supervisor IFF they are a Manager who supervises someone
+s3 = (
+    "FORALL", "m",
+    ("IFF",
+        ("Supervisor", "m"),
+        ("AND", ("Manager", "m"), ("EXISTS", "e", ("Supervises", "m", "e")))
+    )
+)
+
+kb = [s1, s2]  # Add s3 or any N statements here
+cnf_clauses = kb_to_cnf(kb)
+
+for idx, clause in enumerate(cnf_clauses, 1):
+    print(f"Clause {idx}: {clause}")
+
+----Forward
+# Generic Forward Chaining in FOL with IMPLIES, NOT, and IFF support
+
+def is_variable(x):
+    return isinstance(x, str) and x.islower()
+
+
+def normalize_literal(lit):
+    # Converts ("NOT", ("Fever", "x")) -> ("~Fever", "x")
+    if isinstance(lit, tuple) and lit[0] == "NOT":
+        inner = lit[1]
+        return ("~" + inner[0], *inner[1:])
+    return lit
+
+
+def flatten_and(expr):
+    # Turns ("AND", A, ("AND", B, C)) -> [A, B, C]
+    if isinstance(expr, tuple) and expr[0] == "AND":
+        return flatten_and(expr[1]) + flatten_and(expr[2])
+    return [normalize_literal(expr)]
+
+
+def compile_rules(logical_statements):
+    """
+    Converts IMPLIES, IFF, AND, and NOT statements into
+    Forward Chaining (conditions, conclusion) rules.
+    """
+    compiled = []
+
+    for stmt in logical_statements:
+        op = stmt[0]
+
+        if op == "IMPLIES":
+            _, antecedent, consequent = stmt
+            conditions = flatten_and(antecedent)
+            for conc in flatten_and(consequent):
+                compiled.append((conditions, conc))
+
+        elif op == "IFF":
+            _, left, right = stmt
+            left_lits = flatten_and(left)
+            right_lits = flatten_and(right)
+            # Forward direction: left -> right
+            for conc in right_lits:
+                compiled.append((left_lits, conc))
+            # Backward direction: right -> left
+            for conc in left_lits:
+                compiled.append((right_lits, conc))
+
+        else:
+            # Already in (conditions, conclusion) tuple format
+            compiled.append(stmt)
+
+    return compiled
+
+
+def unify(pattern, fact, subst):
+    if len(pattern) != len(fact):
+        return None
+
+    subst = subst.copy()
+
+    for p, f in zip(pattern, fact):
+        if is_variable(p):
+            if p in subst:
+                if subst[p] != f:
+                    return None
+            else:
+                subst[p] = f
+        elif p != f:
+            return None
+
+    return subst
+
+
+def match_conditions(conditions, facts, subst=None):
+    if subst is None:
+        subst = {}
+
+    if not conditions:
+        return [subst]
+
+    results = []
+    first = conditions[0]
+    remaining = conditions[1:]
+
+    # Apply current substitutions to the condition
+    grounded = tuple(
+        subst.get(x, x) if is_variable(x) else x
+        for x in first
+    )
+
+    # Handle negated condition ("~Pred", arg1, ...)
+    if grounded[0].startswith("~"):
+        positive_target = (grounded[0][1:], *grounded[1:])
+        # Fails if any fact matches the positive version
+        if any(unify(positive_target, fact, subst) is not None for fact in facts):
+            return []
+        return match_conditions(remaining, facts, subst)
+
+    # Handle positive condition
+    for fact in facts:
+        new_subst = unify(grounded, fact, subst)
+        if new_subst is not None:
+            results.extend(match_conditions(remaining, facts, new_subst))
+
+    return results
+
+
+def forward_chaining(facts, raw_rules):
+    facts = set(normalize_literal(f) for f in facts)
+    rules = compile_rules(raw_rules)
+    changed = True
+
+    while changed:
+        changed = False
+        new_facts = set()
+
+        for conditions, conclusion in rules:
+            substitutions = match_conditions(conditions, facts)
+
+            for subst in substitutions:
+                inferred = tuple(
+                    subst.get(x, x) if is_variable(x) else x
+                    for x in conclusion
+                )
+
+                if inferred not in facts:
+                    new_facts.add(inferred)
+
+        if new_facts:
+            facts.update(new_facts)
+            changed = True
+
+    return facts
+
+
+# --- YOUR QUESTION INPUTS ---
+
+facts = {
+    ("Infection", "Ravi"),
+    ("SoreThroat", "Ravi")
+}
+
+rules = [
+    # 1. If a person has fever and cough, the person has flu
+    ("IMPLIES", ("AND", ("Fever", "x"), ("Cough", "x")), ("Flu", "x")),
+
+    # 2. If a person has infection, person has fever
+    ("IMPLIES", ("Infection", "x"), ("Fever", "x")),
+
+    # 3. If a person has sore throat, person has cough
+    ("IMPLIES", ("SoreThroat", "x"), ("Cough", "x")),
+]
+
+# Execute
+result = forward_chaining(facts, rules)
+
+print("Knowledge Base after inference:")
+for fact in sorted(result):
+    print(" ", fact)
+
+query = ("Flu", "Ravi")
+
+if query in result:
+    print(f"\nQuery {query} proved!")
+else:
+    print(f"\nQuery {query} not proved.")
+---- Backward
+# Generic Backward Chaining in FOL with Step-by-Step Proof Tree Trace
+
+def is_variable(x):
+    return isinstance(x, str) and x.islower()
+
+
+def normalize_literal(lit):
+    if isinstance(lit, tuple) and lit[0] == "NOT":
+        inner = lit[1]
+        return ("~" + inner[0], *inner[1:])
+    return lit
+
+
+def flatten_and(expr):
+    if isinstance(expr, tuple) and expr[0] == "AND":
+        return flatten_and(expr[1]) + flatten_and(expr[2])
+    return [normalize_literal(expr)]
+
+
+def compile_rules(logical_statements):
+    compiled = []
+    for stmt in logical_statements:
+        op = stmt[0]
+        if op == "IMPLIES":
+            _, antecedent, consequent = stmt
+            conditions = flatten_and(antecedent)
+            for conc in flatten_and(consequent):
+                compiled.append((conditions, conc))
+        elif op == "IFF":
+            _, left, right = stmt
+            left_lits = flatten_and(left)
+            right_lits = flatten_and(right)
+            for conc in right_lits:
+                compiled.append((left_lits, conc))
+            for conc in left_lits:
+                compiled.append((right_lits, conc))
+        else:
+            compiled.append(stmt)
+    return compiled
+
+
+def apply_subst(term, subst):
+    return tuple(
+        subst.get(x, x) if is_variable(x) else x
+        for x in term
+    )
+
+
+def unify(pattern, target, subst):
+    if len(pattern) != len(target):
+        return None
+
+    subst = subst.copy()
+    for p, t in zip(pattern, target):
+        p_val = subst.get(p, p) if is_variable(p) else p
+        t_val = subst.get(t, t) if is_variable(t) else t
+
+        if is_variable(p_val):
+            subst[p_val] = t_val
+        elif is_variable(t_val):
+            subst[t_val] = p_val
+        elif p_val != t_val:
+            return None
+
+    return subst
+
+
+def standardize_rule(conditions, conclusion, counter):
+    counter[0] += 1
+    suffix = f"_{counter[0]}"
+    mapping = {}
+
+    def rename(lit):
+        new_lit = []
+        for item in lit:
+            if is_variable(item):
+                if item not in mapping:
+                    mapping[item] = item + suffix
+                new_lit.append(mapping[item])
+            else:
+                new_lit.append(item)
+        return tuple(new_lit)
+
+    return [rename(c) for c in conditions], rename(conclusion)
+
+
+def bc_or(facts, rules, goal, subst, visited, counter, depth=0):
+    """OR-node: Prove a single goal and print its trace."""
+    indent = "  " * depth
+    goal = apply_subst(goal, subst)
+    print(f"{indent}[OR] Goal: {goal}")
+
+    if goal in visited:
+        print(f"{indent}  -> Cycle detected for {goal}, backtracking.")
+        return []
+    visited = visited | {goal}
+
+    # Handle negated goal ("~Pred", ...)
+    if goal[0].startswith("~"):
+        positive_goal = (goal[0][1:], *goal[1:])
+        print(f"{indent}  -> Checking Negation-as-Failure for {positive_goal}")
+        if not bc_or(facts, rules, positive_goal, subst, visited, counter, depth + 1):
+            print(f"{indent}  -> [SUCCESS] {goal} holds (positive goal failed)")
+            return [subst]
+        print(f"{indent}  -> [FAIL] {goal} failed (positive goal succeeded)")
+        return []
+
+    solutions = []
+
+    # 1. Check direct match in facts
+    for fact in facts:
+        new_subst = unify(goal, fact, subst)
+        if new_subst is not None:
+            print(f"{indent}  -> [FACT MATCH] {goal} matched fact {fact} | subst={new_subst}")
+            solutions.append(new_subst)
+
+    # 2. Check rules whose conclusion unifies with the goal
+    for raw_conditions, raw_conclusion in rules:
+        conditions, conclusion = standardize_rule(raw_conditions, raw_conclusion, counter)
+        new_subst = unify(conclusion, goal, subst)
+        if new_subst is not None:
+            print(f"{indent}  -> [RULE MATCH] {conditions} => {conclusion} | subst={new_subst}")
+            sub_solutions = bc_and(facts, rules, conditions, new_subst, visited, counter, depth + 1)
+            solutions.extend(sub_solutions)
+
+    if not solutions:
+        print(f"{indent}  -> [FAIL] Could not prove {goal}")
+    else:
+        print(f"{indent}  -> [PROVED] {goal}")
+
+    return solutions
+
+
+def bc_and(facts, rules, goals, subst, visited, counter, depth=0):
+    """AND-node: Prove all subgoals in sequence and print progress."""
+    indent = "  " * depth
+
+    if not goals:
+        print(f"{indent}[AND] All subgoals satisfied! | subst={subst}")
+        return [subst]
+
+    first_goal = apply_subst(goals[0], subst)
+    remaining_goals = goals[1:]
+    print(f"{indent}[AND] Proving subgoal {first_goal} (remaining: {len(remaining_goals)})")
+
+    solutions = []
+    for next_subst in bc_or(facts, rules, first_goal, subst, visited, counter, depth + 1):
+        solutions.extend(
+            bc_and(facts, rules, remaining_goals, next_subst, visited, counter, depth)
+        )
+
+    return solutions
+
+
+def backward_chaining(facts, raw_rules, query):
+    facts = set(normalize_literal(f) for f in facts)
+    rules = compile_rules(raw_rules)
+    query = normalize_literal(query)
+    print(f"=== Starting Backward Chaining for Query: {query} ===\n")
+    return bc_or(facts, rules, query, subst={}, visited=set(), counter=[0], depth=0)
+
+
+# --- YOUR QUESTION INPUTS ---
+
+facts = {
+    ("Infection", "Ravi"),
+    ("SoreThroat", "Ravi")
+}
+
+rules = [
+    ("IMPLIES", ("AND", ("Fever", "x"), ("Cough", "x")), ("Flu", "x")),
+    ("IMPLIES", ("Infection", "x"), ("Fever", "x")),
+    ("IMPLIES", ("SoreThroat", "x"), ("Cough", "x")),
+]
+
+query = ("Flu", "Ravi")
+solutions = backward_chaining(facts, rules, query)
+
+print("\n=== Final Result ===")
+if solutions:
+    print(f"Query {query} proved! Substitutions: {solutions}")
+else:
+    print(f"Query {query} cannot be proved.")
+----resolution by fol:
+# Generic First-Order Logic (FOL) Resolution Theorem Prover
+# Combines: 7-Step FOL-to-CNF + Unification + Resolution Refutation
+
+
+# ==========================================
+# PART 1: FOL TO CNF CONVERTER (7 STEPS)
+# ==========================================
+
+def eliminate_implications(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    op = expr[0]
+    if op == "IFF":
+        a = eliminate_implications(expr[1])
+        b = eliminate_implications(expr[2])
+        return ("AND", ("OR", ("NOT", a), b), ("OR", ("NOT", b), a))
+    if op == "IMPLIES":
+        a = eliminate_implications(expr[1])
+        b = eliminate_implications(expr[2])
+        return ("OR", ("NOT", a), b)
+    return tuple(eliminate_implications(x) for x in expr)
+
+
+def move_not_inward(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    op = expr[0]
+    if op == "NOT":
+        sub = expr[1]
+        if not isinstance(sub, tuple):
+            return expr
+        sub_op = sub[0]
+        if sub_op == "NOT":
+            return move_not_inward(sub[1])
+        if sub_op == "AND":
+            return ("OR", move_not_inward(("NOT", sub[1])), move_not_inward(("NOT", sub[2])))
+        if sub_op == "OR":
+            return ("AND", move_not_inward(("NOT", sub[1])), move_not_inward(("NOT", sub[2])))
+        if sub_op == "FORALL":
+            return ("EXISTS", sub[1], move_not_inward(("NOT", sub[2])))
+        if sub_op == "EXISTS":
+            return ("FORALL", sub[1], move_not_inward(("NOT", sub[2])))
+    return tuple(move_not_inward(x) for x in expr)
+
+
+def standardize_variables(expr, env=None, counter=None):
+    if env is None:
+        env = {}
+    if counter is None:
+        counter = [0]
+    if isinstance(expr, str):
+        return env.get(expr, expr)
+    if not isinstance(expr, tuple):
+        return expr
+
+    op = expr[0]
+    if op in ("FORALL", "EXISTS"):
+        var, body = expr[1], expr[2]
+        counter[0] += 1
+        new_var = f"{var}_{counter[0]}"
+        new_env = env.copy()
+        new_env[var] = new_var
+        return (op, new_var, standardize_variables(body, new_env, counter))
+
+    return tuple(standardize_variables(x, env, counter) for x in expr)
+
+
+def skolemize(expr, universal_vars=None, skolem_map=None, counter=None):
+    if universal_vars is None:
+        universal_vars = []
+    if skolem_map is None:
+        skolem_map = {}
+    if counter is None:
+        counter = [0]
+
+    if isinstance(expr, str):
+        return skolem_map.get(expr, expr)
+    if not isinstance(expr, tuple):
+        return expr
+
+    op = expr[0]
+    if op == "FORALL":
+        var, body = expr[1], expr[2]
+        return ("FORALL", var, skolemize(body, universal_vars + [var], skolem_map, counter))
+
+    if op == "EXISTS":
+        var, body = expr[1], expr[2]
+        counter[0] += 1
+        new_map = skolem_map.copy()
+        if not universal_vars:
+            new_map[var] = f"SK_C{counter[0]}"
+        else:
+            new_map[var] = (f"SK_F{counter[0]}", *universal_vars)
+        return skolemize(body, universal_vars, new_map, counter)
+
+    return tuple(skolemize(x, universal_vars, skolem_map, counter) for x in expr)
+
+
+def drop_universals(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    if expr[0] == "FORALL":
+        return drop_universals(expr[2])
+    return tuple(drop_universals(x) for x in expr)
+
+
+def distribute_or(expr):
+    if not isinstance(expr, tuple):
+        return expr
+    op = expr[0]
+    if op == "AND":
+        return ("AND", distribute_or(expr[1]), distribute_or(expr[2]))
+    if op == "OR":
+        a = distribute_or(expr[1])
+        b = distribute_or(expr[2])
+        if isinstance(a, tuple) and a[0] == "AND":
+            return ("AND", distribute_or(("OR", a[1], b)), distribute_or(("OR", a[2], b)))
+        if isinstance(b, tuple) and b[0] == "AND":
+            return ("AND", distribute_or(("OR", a, b[1])), distribute_or(("OR", a, b[2])))
+        return ("OR", a, b)
+    return expr
+
+
+def format_literal(lit):
+    if isinstance(lit, tuple) and lit[0] == "NOT":
+        inner = lit[1]
+        if isinstance(inner, tuple):
+            return ("~" + inner[0], *inner[1:])
+        return "~" + inner
+    return lit
+
+
+def extract_clauses(expr):
+    def collect_and(node):
+        if isinstance(node, tuple) and node[0] == "AND":
+            return collect_and(node[1]) + collect_and(node[2])
+        return [node]
+
+    def collect_or(node):
+        if isinstance(node, tuple) and node[0] == "OR":
+            return collect_or(node[1]) | collect_or(node[2])
+        return {format_literal(node)}
+
+    return [frozenset(collect_or(conjunct)) for conjunct in collect_and(expr)]
+
+
+def fol_to_cnf(expr, var_counter=None, skolem_counter=None):
+    if var_counter is None:
+        var_counter = [0]
+    if skolem_counter is None:
+        skolem_counter = [0]
+
+    expr = eliminate_implications(expr)
+    expr = move_not_inward(expr)
+    expr = standardize_variables(expr, env={}, counter=var_counter)
+    expr = skolemize(expr, universal_vars=[], skolem_map={}, counter=skolem_counter)
+    expr = drop_universals(expr)
+    expr = distribute_or(expr)
+    return extract_clauses(expr)
+
+
+# ==========================================
+# PART 2: UNIFICATION
+# ==========================================
+
+def is_variable(x):
+    return isinstance(x, str) and x.islower()
+
+
+def apply_substitution(term, subst):
+    while is_variable(term) and term in subst:
+        term = subst[term]
+    if isinstance(term, tuple):
+        return tuple(apply_substitution(x, subst) for x in term)
+    return term
+
+
+def occurs(var, term, subst):
+    term = apply_substitution(term, subst)
+    if var == term:
+        return True
+    if isinstance(term, tuple):
+        return any(occurs(var, x, subst) for x in term)
+    return False
+
+
+def unify(x, y, subst=None):
+    if subst is None:
+        subst = {}
+
+    x = apply_substitution(x, subst)
+    y = apply_substitution(y, subst)
+
+    if x == y:
+        return subst
+
+    if is_variable(x):
+        if occurs(x, y, subst):
+            return None
+        subst = subst.copy()
+        subst[x] = y
+        return subst
+
+    if is_variable(y):
+        if occurs(y, x, subst):
+            return None
+        subst = subst.copy()
+        subst[y] = x
+        return subst
+
+    if isinstance(x, tuple) and isinstance(y, tuple):
+        if len(x) != len(y) or x[0] != y[0]:
+            return None
+        for a, b in zip(x[1:], y[1:]):
+            subst = unify(a, b, subst)
+            if subst is None:
+                return None
+        return subst
+
+    return None
+
+
+# ==========================================
+# PART 3: FOL RESOLUTION ENGINE
+# ==========================================
+
+def negate_literal(lit):
+    pred = lit[0]
+    neg_pred = pred[1:] if pred.startswith("~") else "~" + pred
+    return (neg_pred, *lit[1:])
+
+
+def standardize_clause_apart(clause, counter):
+    """Renames variables in a clause before resolving so two clauses never share variable names."""
+    counter[0] += 1
+    suffix = f"_r{counter[0]}"
+    mapping = {}
+
+    def rename_term(term):
+        if is_variable(term):
+            if term not in mapping:
+                mapping[term] = term + suffix
+            return mapping[term]
+        if isinstance(term, tuple):
+            return tuple(rename_term(t) for t in term)
+        return term
+
+    return frozenset(rename_term(lit) for lit in clause)
+
+
+def resolve(c1, c2, counter):
+    c1 = standardize_clause_apart(c1, counter)
+    c2 = standardize_clause_apart(c2, counter)
+    resolvents = set()
+
+    for lit1 in c1:
+        target = negate_literal(lit1)
+        for lit2 in c2:
+            # Unify predicate and arguments
+            subst = unify(target, lit2, {})
+            if subst is not None:
+                remaining_c1 = {apply_substitution(l, subst) for l in c1 if l != lit1}
+                remaining_c2 = {apply_substitution(l, subst) for l in c2 if l != lit2}
+                resolvent = remaining_c1 | remaining_c2
+
+                # Skip tautologies (e.g., P(x) OR ~P(x))
+                if not any(negate_literal(x) in resolvent for x in resolvent):
+                    resolvents.add(frozenset(resolvent))
+
+    return resolvents
+
+
+def fol_resolution(kb_sentences, query_sentence):
+    var_counter = [0]
+    skolem_counter = [0]
+    res_counter = [0]
+
+    clauses = set()
+
+    # Convert all KB sentences to CNF clauses
+    for stmt in kb_sentences:
+        clauses.update(fol_to_cnf(stmt, var_counter, skolem_counter))
+
+    # Negate the query and convert to CNF clauses (Proof by Contradiction)
+    negated_query = ("NOT", query_sentence)
+    clauses.update(fol_to_cnf(negated_query, var_counter, skolem_counter))
+
+    print("Initial CNF Clauses:")
+    for idx, c in enumerate(clauses, 1):
+        print(f"  {idx}. {set(c)}")
+    print("\n--- Resolution Steps ---")
+
+    while True:
+        new_clauses = set()
+        clause_list = list(clauses)
+
+        for i in range(len(clause_list)):
+            for j in range(i + 1, len(clause_list)):
+                resolvents = resolve(clause_list[i], clause_list[j], res_counter)
+                for res in resolvents:
+                    if len(res) == 0:
+                        print(f"Resolvent: {{}}  <-- EMPTY CLAUSE (Contradiction!)")
+                        return True
+                    if res not in clauses and res not in new_clauses:
+                        print(f"Resolvent: {set(res)}")
+                        new_clauses.add(res)
+
+        if not new_clauses:
+            return False
+
+        clauses.update(new_clauses)
+
+
+# ==========================================
+# YOUR QUESTION INPUTS & EXECUTION
+# ==========================================
+
+kb = [
+    # 1. If a user enters valid username and password, authentication succeeds
+    (
+        "FORALL", "x",
+        ("IMPLIES",
+            ("AND", ("ValidUsername", "x"), ("ValidPassword", "x")),
+            ("AuthSucceeds", "x")
+        )
+    ),
+# 2. If authentication succeeds and OTP is verified, access is granted
+(
+"FORALL", "x",
+("IMPLIES",
+("AND", ("AuthSucceeds", "x"), ("OTPVerified", "x")),
+("AccessGranted", "x")
+)
+),
+# 3. If access is granted, transaction can be performed
+(
+"FORALL", "x",
+("IMPLIES",
+("AccessGranted", "x"),
+("CanPerformTransaction", "x")
+)
+),
+# Facts: The username and password are valid, OTP is verified
+("ValidUsername", "User1"),
+("ValidPassword", "User1"),
+("OTPVerified", "User1"),
+]
+query = ("CanPerformTransaction", "User1")
+if fol_resolution(kb, query):
+    print(f"\nResult: Query {query} is ENTAILED (Proved)!")
+else:
+    print(f"\nResult: Query {query} CANNOT be proved.")
+----Alpha beta
+
+# Alpha-Beta Pruning Algorithm
+
+def alpha_beta(node, depth, alpha, beta, maximizing):
+
+    # Leaf node
+    if not isinstance(node, list):
+        return node
+
+    if maximizing:
+        best = float('-inf')
+
+        for child in node:
+            value = alpha_beta(
+                child, depth + 1,
+                alpha, beta, False
+            )
+
+            best = max(best, value)
+            alpha = max(alpha, best)
+
+            # Pruning
+            if alpha >= beta:
+                break
+
+        return best
+
+    else:
+        best = float('inf')
+
+        for child in node:
+            value = alpha_beta(
+                child, depth + 1,
+                alpha, beta, True
+            )
+
+            best = min(best, value)
+            beta = min(beta, best)
+
+            # Pruning
+            if beta <= alpha:
+                break
+
+        return best
+
+
+# Example game tree
+# tree = [
+#     [3, 5],
+#     [2, 9],
+# ]
+def graph_to_tree(graph, root):
+    if not isinstance(graph[root], list):
+        return graph[root]
+    return [graph_to_tree(graph, child) for child in graph[root]]
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F', 'G'],
+    'D': 3, 'E': 5, 'F': 2, 'G': 9
+}
+
+tree = graph_to_tree(graph, 'A')
+# Output: [[3, 5], [2, 9]]
+
+result = alpha_beta(
+    tree,
+    0,
+    float('-inf'),
+    float('inf'),
+    True
+)
+
+print("Optimal value:", result)
+
